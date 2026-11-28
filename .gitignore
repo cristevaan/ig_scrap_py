@@ -3,3 +3,4 @@ ig_cookies.pkl
 __pycache__/
 *_posts.csv
 *_posts.json
+*_images/

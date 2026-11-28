@@ -4,6 +4,7 @@ import time
 import json
 import pickle
 import random
+import urllib.request
 
 import pandas as pd
 from dotenv import load_dotenv
@@ -168,6 +169,18 @@ def scrape_post(driver, url):
     return data
 
 
+def unduh_gambar(url, folder, nama):
+    """Simpan gambar ke disk karena link fbcdn kedaluwarsa (parameter oe=)."""
+    os.makedirs(folder, exist_ok=True)
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        ext = ".webp" if "webp" in r.headers.get("Content-Type", "") else ".jpg"
+        path = os.path.join(folder, nama + ext)
+        with open(path, "wb") as f:
+            f.write(r.read())
+    return path
+
+
 def main():
     load_dotenv()  # baca IG_USER / IG_PASS / TARGET dari .env
     IG_USER = os.getenv("IG_USER")        # akun login kamu
@@ -186,9 +199,18 @@ def main():
         for i, url in enumerate(links, 1):
             print(f"[{i}/{len(links)}] {url}")
             try:
-                hasil.append(scrape_post(driver, url))
+                data = scrape_post(driver, url)
             except Exception as e:
                 print("   gagal:", e)
+                continue
+            data["gambar_file"] = None
+            if data["gambar"]:
+                try:
+                    shortcode = url.rstrip("/").split("/")[-1]
+                    data["gambar_file"] = unduh_gambar(data["gambar"], f"{TARGET}_images", shortcode)
+                except Exception as e:
+                    print("   gagal unduh gambar:", e)  # data post tetap disimpan
+            hasil.append(data)
             jeda(3, 6)  # jangan terlalu cepat
 
         df = pd.DataFrame(hasil)
