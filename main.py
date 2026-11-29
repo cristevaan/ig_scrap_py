@@ -157,11 +157,14 @@ def scrape_post(driver, url):
         let best = null, bw = 0;
         for (const img of document.querySelectorAll('main img')) {
             if (/profile picture|foto profil/i.test(img.alt)) continue;
+            // lewati grid "More posts from ..." di bawah post: tiap tile adalah link ke post lain
+            if (img.closest('a[href*="/p/"], a[href*="/reel/"]')) continue;
             const cands = (img.srcset || '').split(',').map(s => s.trim().split(/\\s+/));
             cands.push([img.src, img.naturalWidth + 'w']);
             for (const [u, w] of cands) {
                 const n = parseInt(w) || 0;
-                if (u && u.includes('fbcdn') && n > bw) { bw = n; best = u; }
+                // path "-19/" = foto profil (komentator/akun login), media post pakai "-15/"
+                if (u && u.includes('fbcdn') && !u.includes('-19/') && n > bw) { bw = n; best = u; }
             }
         }
         return best;
@@ -186,7 +189,7 @@ def main():
     IG_USER = os.getenv("IG_USER")        # akun login kamu
     IG_PASS = os.getenv("IG_PASS")
     TARGET = os.getenv("TARGET")                     # profil yang mau di-scrape
-    MAX_POST = 30
+    MAX_POST = 1500
     if not (IG_USER and IG_PASS and TARGET):
         raise SystemExit("[-] IG_USER, IG_PASS, dan TARGET wajib diisi di file .env")
 

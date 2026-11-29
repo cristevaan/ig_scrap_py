@@ -4,3 +4,6 @@ __pycache__/
 *_posts.csv
 *_posts.json
 *_images/
+*_images_*/
+*_images.zip
+*_images_*.zip
